@@ -1,0 +1,17 @@
+---
+description: 前端 Vue3 / TypeScript 约定
+globs: frontend/src/**/*.vue, frontend/src/**/*.ts
+alwaysApply: false
+---
+
+# 前端约定
+
+## 结构
+- 页面组件在 `frontend/src/views/`，按功能分子目录。
+- API 调用统一通过 `frontend/src/api/` 的模块（如 products.ts、intelligence.ts）。
+- 路由在 `frontend/src/router/index.ts`，布局用 `MainLayout`。
+
+## 风格
+- 使用 Composition API + `<script setup>`。
+- 类型定义放在 `frontend/src/types/`，与后端模型/接口对齐。
+- 新页面需在 router 的 MainLayout children 中增加路由与 meta.title。

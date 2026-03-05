@@ -1,0 +1,24 @@
+---
+description: SparkFlow 项目通用规范与协作约定
+alwaysApply: true
+---
+
+# SparkFlow 项目规范
+
+## 规范与沟通
+- 做任何事先找既有规范；没有规范时必须和用户沟通后再做。
+- 对接/创建接口时先读 cursor rules，保证规范统一。
+- 修改前不清楚的地方及时提问，不猜测。
+
+## 代码与功能
+- 禁止随意删改既有功能和逻辑；未明确提及的模块不要动。
+- 删除功能或做清理前必须先询问用户，确认后再执行。
+- 每次只改被提及的部分，不扩散到其他功能。
+
+## 项目结构速览
+- **后端**: `main.py` 入口，API 在 `app/api/v1/`，业务在 `app/services/`，数据层 `app/db/`，配置 `app/core/config.py`。
+- **前端**: Vue3 + TS + Vite，路由在 `frontend/src/router/`，接口封装在 `frontend/src/api/`，页面在 `frontend/src/views/`。
+- **API 前缀**: `/api/v1`；子路由含 products、scraping、intelligence、feedback、evolution。
+
+## 其他
+- 不做测试，由用户自测。工程量过大时可在保证效果前提下拆解、分步完成。

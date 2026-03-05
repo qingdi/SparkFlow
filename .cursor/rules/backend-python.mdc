@@ -1,0 +1,17 @@
+---
+description: 后端 Python / FastAPI 约定
+globs: app/**/*.py, main.py, scripts/**/*.py
+alwaysApply: false
+---
+
+# 后端约定
+
+## 结构
+- 接口在 `app/api/v1/endpoints/`，通过 `router.py` 聚合。
+- 业务逻辑放 `app/services/`，数据访问用 `app/db/` 下 repository。
+- 配置与环境变量用 `app/core/config.py` 的 `settings`。
+
+## 风格
+- 使用 async/await，数据库用 asyncpg。
+- 新接口需在 `app/api/v1/router.py` 中挂载并选用合适 tag。
+- 敏感配置不写死，从 `settings` 或环境变量读取。

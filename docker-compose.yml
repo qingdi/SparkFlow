@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: sparkflow-postgres
+    environment:
+      POSTGRES_DB: sparkflow
+      POSTGRES_USER: sparkflow
+      POSTGRES_PASSWORD: sparkflow_password
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sparkflow -d sparkflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - sparkflow-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: sparkflow-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    networks:
+      - sparkflow-network
+
+  backend:
+    build:
+      context: .
+      target: backend
+    container_name: sparkflow-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - APP_PORT=8000
+      - DATABASE_URL=postgresql+asyncpg://sparkflow:sparkflow_password@postgres:5432/sparkflow
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sparkflow-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      target: frontend-builder
+    container_name: sparkflow-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - sparkflow-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  sparkflow-network:
+    driver: bridge
