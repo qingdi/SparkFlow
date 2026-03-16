@@ -1,15 +1,24 @@
 /**
  * Vue Router configuration
+ * 除 /login 外均需登录后访问。
  */
 
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/Login.vue'),
+    meta: { title: '登录', public: true },
+  },
   {
     path: '/',
     component: MainLayout,
     redirect: '/products',
+    meta: { requiresAuth: true },
     children: [
       {
         path: 'products',
@@ -36,52 +45,28 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '编辑产品' },
       },
       {
-        path: 'intelligence',
-        name: 'IntelligenceList',
-        component: () => import('@/views/intelligence/TopicList.vue'),
-        meta: { title: '情报监控' },
+        path: 'products/:id/features',
+        name: 'ProductFeatures',
+        component: () => import('@/views/products/ProductFeatures.vue'),
+        meta: { title: '产品功能' },
       },
       {
-        path: 'intelligence/:id',
-        name: 'IntelligenceDetail',
-        component: () => import('@/views/intelligence/TopicDetail.vue'),
-        meta: { title: '情报详情' },
+        path: 'admins',
+        name: 'AdminList',
+        component: () => import('@/views/admins/AdminList.vue'),
+        meta: { title: '管理员列表' },
       },
       {
-        path: 'intelligence/:id/monitoring',
-        name: 'PromptMonitoring',
-        component: () => import('@/views/intelligence/PromptMonitoring.vue'),
-        meta: { title: '提示词监控' },
+        path: 'marketing-cases',
+        name: 'MarketingCaseList',
+        component: () => import('@/views/marketing/MarketingCaseList.vue'),
+        meta: { title: '营销案例库' },
       },
       {
-        path: 'topics',
-        name: 'TopicList',
-        component: () => import('@/views/topics/TopicList.vue'),
-        meta: { title: '话题发现' },
-      },
-      {
-        path: 'contents/generate',
-        name: 'ContentGenerate',
-        component: () => import('@/views/contents/ContentGenerate.vue'),
-        meta: { title: '内容生成' },
-      },
-      {
-        path: 'contents',
-        name: 'ContentList',
-        component: () => import('@/views/contents/ContentList.vue'),
-        meta: { title: '内容管理' },
-      },
-      {
-        path: 'publications',
-        name: 'PublicationList',
-        component: () => import('@/views/publications/PublicationList.vue'),
-        meta: { title: '发布记录' },
-      },
-      {
-        path: 'analytics',
-        name: 'Analytics',
-        component: () => import('@/views/analytics/Analytics.vue'),
-        meta: { title: '数据分析' },
+        path: 'prompts',
+        name: 'PromptList',
+        component: () => import('@/views/prompts/PromptList.vue'),
+        meta: { title: '提示词库' },
       },
     ],
   },
@@ -92,12 +77,21 @@ const router = createRouter({
   routes,
 })
 
-// Navigation guard to update page title
 router.beforeEach((to, _from, next) => {
-  const title = to.meta.title as string
-  if (title) {
-    document.title = `${title} - SparkFlow`
+  const authStore = useAuthStore()
+  const isLoginPage = to.path === '/login'
+
+  if (isLoginPage) {
+    if (authStore.isLoggedIn) next('/')
+    else next()
+    return
   }
+  if (!authStore.isLoggedIn) {
+    next({ path: '/login', query: { redirect: to.fullPath } })
+    return
+  }
+  const title = to.meta.title as string
+  if (title) document.title = `${title} - SparkFlow`
   next()
 })
 

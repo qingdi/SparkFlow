@@ -5,4 +5,6 @@
 export { default as client } from './client'
 export { productApi } from './products'
 export { scrapeApi } from './scrape'
-export { intelligenceApi } from './intelligence'
+export * from './marketingCases'
+export * from './prompts'
+export * from './copywriting'

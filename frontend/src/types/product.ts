@@ -26,6 +26,13 @@ export enum PricingModel {
   FREEMIUM = 'freemium',
 }
 
+/** 单条版本历史（与后端一致） */
+export interface VersionHistoryItem {
+  version?: string
+  date?: string
+  notes?: string
+}
+
 export interface Product {
   id: string
   name: string
@@ -46,6 +53,7 @@ export interface Product {
   pricing_model?: PricingModel
   category?: string
   tags: string[]
+  current_version?: string
   status: ProductStatus
   is_active: boolean
   content_count: number
@@ -73,6 +81,8 @@ export interface ProductCreate {
   pricing_model?: PricingModel
   category?: string
   tags?: string[]
+  /** 抓取到的当前应用版本号，保存时写入 products.current_version */
+  scraped_version?: string
 }
 
 export interface ProductUpdate {
@@ -95,6 +105,10 @@ export interface ProductUpdate {
   category?: string
   tags?: string[]
   status?: ProductStatus
+  /** 抓取到的当前应用版本号，保存时写入 products.current_version */
+  scraped_version?: string
+  /** 仅用于编辑页展示，不提交 */
+  current_version?: string
 }
 
 export interface ProductFilters {
@@ -103,6 +117,16 @@ export interface ProductFilters {
   category?: string
   tags?: string[]
   search?: string
+}
+
+export interface PaginationParams {
+  limit?: number
+  offset?: number
+}
+
+export interface ProductListResponse {
+  items: Product[]
+  total: number
 }
 
 export interface ProductStats {
@@ -130,5 +154,5 @@ export interface ScrapeResponse {
   pricing_model?: string
   category?: string
   tags?: string[]
-  metadata?: Record<string, any>
+  metadata?: Record<string, any> & { version_history?: VersionHistoryItem[] }
 }

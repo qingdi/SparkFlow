@@ -1,17 +1,22 @@
 ---
 description: 后端 Python / FastAPI 约定
-globs: app/**/*.py, main.py, scripts/**/*.py
+globs: backend/**/*.py, main.py, scripts/**/*.py
 alwaysApply: false
 ---
 
 # 后端约定
 
 ## 结构
-- 接口在 `app/api/v1/endpoints/`，通过 `router.py` 聚合。
-- 业务逻辑放 `app/services/`，数据访问用 `app/db/` 下 repository。
-- 配置与环境变量用 `app/core/config.py` 的 `settings`。
+- 接口在 `backend/api/v1/endpoints/`，通过 `router.py` 聚合。
+- 业务逻辑放 `backend/services/`，数据访问用 `backend/db/` 下 repository。
+- 配置与环境变量用 `backend/core/config.py` 的 `settings`。
 
 ## 风格
 - 使用 async/await，数据库用 asyncpg。
-- 新接口需在 `app/api/v1/router.py` 中挂载并选用合适 tag。
+- 新接口需在 `backend/api/v1/router.py` 中挂载并选用合适 tag。
 - 敏感配置不写死，从 `settings` 或环境变量读取。
+
+## API 返回规范（/api/v1 下所有接口）
+- **成功**：统一使用 `backend.models.response.ApiResponse`，即 `{ "code": 0, "data": <业务数据>, "message": "ok" }`。在 endpoint 内用 `success(data=...)` 包装返回。
+- **错误**：由全局 exception 处理，HTTP 4xx/5xx 且 body 为 `{ "code": <状态码>, "data": null, "message": "<错误说明>" }`。
+- 删除无 body（204）的接口可不包 envelope，其余有 body 的 200/201 均用 `ApiResponse`。

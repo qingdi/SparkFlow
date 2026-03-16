@@ -4,7 +4,7 @@
     <div class="page-header">
       <div class="page-title">
         <h1>产品管理</h1>
-        <p class="subtitle">管理您的产品信息，激活产品用于营销</p>
+        <p class="subtitle">管理产品信息</p>
       </div>
       <div class="page-actions">
         <el-button type="primary" @click="handleCreate">
@@ -17,6 +17,15 @@
         </el-button>
       </div>
     </div>
+
+    <!-- Stats -->
+    <el-row :gutter="16" class="stats-row">
+      <el-col :span="6">
+        <el-card shadow="never" class="stat-card">
+          <el-statistic title="产品总数" :value="stats?.total ?? 0" />
+        </el-card>
+      </el-col>
+    </el-row>
 
     <!-- Filters -->
     <el-card class="filter-card" shadow="never">
@@ -60,22 +69,21 @@
 
     <!-- Product Table -->
     <el-card class="table-card" shadow="never">
+      <el-empty
+        v-if="!loading && products.length === 0"
+        description="暂无产品，点击「添加产品」创建"
+        class="table-empty"
+      >
+        <el-button type="primary" @click="handleCreate">添加产品</el-button>
+      </el-empty>
       <el-table
+        v-else
         v-loading="loading"
         :data="products"
         stripe
         @row-click="handleRowClick"
       >
-        <el-table-column prop="name" label="产品名称" min-width="180">
-          <template #default="{ row }">
-            <div class="product-name">
-              <span>{{ row.name }}</span>
-              <el-tag v-if="row.is_active" type="success" size="small" class="active-tag">
-                激活
-              </el-tag>
-            </div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="name" label="产品名称" min-width="180" show-overflow-tooltip />
 
         <el-table-column prop="type" label="类型" width="100">
           <template #default="{ row }">
@@ -86,6 +94,12 @@
         <el-table-column prop="target_audience" label="目标用户" width="120" show-overflow-tooltip />
 
         <el-table-column prop="category" label="分类" width="100" show-overflow-tooltip />
+
+        <el-table-column prop="current_version" label="最新版本" width="100" show-overflow-tooltip>
+          <template #default="{ row }">
+            {{ row.current_version || '-' }}
+          </template>
+        </el-table-column>
 
         <el-table-column prop="status" label="状态" width="100">
           <template #default="{ row }">
@@ -114,19 +128,22 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
-            <el-button
-              v-if="!row.is_active"
-              type="success"
-              size="small"
-              text
-              @click.stop="handleActivate(row)"
-            >
-              激活
-            </el-button>
             <el-button type="primary" size="small" text @click.stop="handleEdit(row)">
               编辑
+            </el-button>
+            <el-button type="info" size="small" text @click.stop="handleGoFeatures(row)">
+              功能
+            </el-button>
+            <el-button
+              v-if="row.status !== 'archived'"
+              type="warning"
+              size="small"
+              text
+              @click.stop="handleArchive(row)"
+            >
+              归档
             </el-button>
             <el-button type="danger" size="small" text @click.stop="handleDelete(row)">
               删除
@@ -134,6 +151,17 @@
           </template>
         </el-table-column>
       </el-table>
+      <div v-if="totalProducts > 0" class="pagination-wrap">
+        <el-pagination
+          v-model:current-page="page"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="totalProducts"
+          layout="total, sizes, prev, pager, next"
+          @size-change="handlePageChange"
+          @current-change="handlePageChange"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -149,7 +177,10 @@ import type { Product, ProductFilters } from '@/types/product'
 
 const router = useRouter()
 const productsStore = useProductsStore()
-const { products, loading } = storeToRefs(productsStore)
+const { products, loading, totalProducts, stats } = storeToRefs(productsStore)
+
+const pageSize = ref(20)
+const page = ref(1)
 
 // Filters
 const filters = ref<ProductFilters>({
@@ -158,17 +189,25 @@ const filters = ref<ProductFilters>({
   search: '',
 })
 
-// Fetch products
+// Fetch products with pagination
 const fetchProducts = async () => {
   try {
-    await productsStore.fetchProducts(filters.value)
+    await productsStore.fetchProducts(filters.value, {
+      limit: pageSize.value,
+      offset: (page.value - 1) * pageSize.value,
+    })
   } catch (error) {
     ElMessage.error('加载产品列表失败')
   }
 }
 
-// Handle search
+const handlePageChange = () => {
+  fetchProducts()
+}
+
+// Handle search (reset to first page)
 const handleSearch = () => {
+  page.value = 1
   fetchProducts()
 }
 
@@ -187,28 +226,31 @@ const handleEdit = (product: Product) => {
   router.push({ name: 'ProductEdit', params: { id: product.id } })
 }
 
+// 进入产品功能页
+const handleGoFeatures = (product: Product) => {
+  router.push({ name: 'ProductFeatures', params: { id: product.id } })
+}
+
 // Handle row click
 const handleRowClick = (product: Product) => {
   router.push({ name: 'ProductDetail', params: { id: product.id } })
 }
 
-// Handle activate
-const handleActivate = async (product: Product) => {
+// Handle archive
+const handleArchive = async (product: Product) => {
   try {
     await ElMessageBox.confirm(
-      `确定要激活产品"${product.name}"吗？激活后将用于内容生成。`,
-      '激活产品',
-      {
-        type: 'warning',
-      }
+      `确定要归档产品"${product.name}"吗？归档后不会在默认列表中显示，可随时在编辑中恢复。`,
+      '归档产品',
+      { type: 'warning' }
     )
-
-    await productsStore.activateProduct(product.id)
-    ElMessage.success('产品激活成功')
+    await productsStore.updateProduct(product.id, { status: 'archived' as any })
+    ElMessage.success('已归档')
     await fetchProducts()
+    await productsStore.fetchStats()
   } catch (error: any) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || '产品激活失败')
+      ElMessage.error(error.message || '归档失败')
     }
   }
 }
@@ -229,6 +271,7 @@ const handleDelete = async (product: Product) => {
     await productsStore.deleteProduct(product.id)
     ElMessage.success('产品删除成功')
     await fetchProducts()
+    await productsStore.fetchStats()
   } catch (error: any) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || '产品删除失败')
@@ -277,6 +320,7 @@ const formatDate = (date: string) => {
 }
 
 onMounted(() => {
+  productsStore.fetchStats()
   fetchProducts()
 })
 </script>
@@ -310,6 +354,19 @@ onMounted(() => {
   gap: 8px;
 }
 
+.stats-row {
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  padding: 12px 0;
+}
+
+.stat-card :deep(.el-statistic__head) {
+  font-size: 13px;
+  color: #666;
+}
+
 .filter-card {
   margin-bottom: 16px;
 }
@@ -318,14 +375,14 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
-.product-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.table-empty {
+  padding: 48px 0;
 }
 
-.active-tag {
-  flex-shrink: 0;
+.pagination-wrap {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .stats {

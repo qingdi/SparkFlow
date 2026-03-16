@@ -18,36 +18,39 @@ export const client: AxiosInstance = axios.create({
   },
 })
 
-// Request interceptor
+// Request interceptor：附带登录 token
 client.interceptors.request.use(
   (config) => {
-    // Add auth token if available
-    // const token = localStorage.getItem('token')
-    // if (token) {
-    //   config.headers.Authorization = `Bearer ${token}`
-    // }
+    const token = localStorage.getItem('sparkflow_token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
     return config
   },
-  (error) => {
-    return Promise.reject(error)
-  }
+  (error) => Promise.reject(error)
 )
 
-// Response interceptor
+// 统一 API 响应格式：成功 { code: 0, data, message }，错误 { code, data: null, message }
+// 成功时把 response.data 解包为业务 data，便于业务层继续用 response.data 取数
 client.interceptors.response.use(
   (response) => {
+    const body = response.data as { code?: number; data?: unknown; message?: string }
+    if (body && typeof body.code === 'number' && body.code === 0) {
+      response.data = body.data
+    }
     return response
   },
   (error: AxiosError) => {
-    const message = error.response?.data
-      ? (error.response.data as any).detail || error.response.data as string
-      : error.message
-
-    ElMessage.error({
-      message: message || '请求失败',
-      duration: 5000,
-    })
-
+    const status = error.response?.status
+    const isLoginRequest = error.config?.url?.includes?.('/auth/login')
+    if (status === 401 && !isLoginRequest) {
+      localStorage.removeItem('sparkflow_token')
+      localStorage.removeItem('sparkflow_user')
+      window.location.hash = '#/login'
+    }
+    const data = error.response?.data as { code?: number; message?: string; detail?: string } | undefined
+    const message = data?.message ?? data?.detail ?? (typeof data === 'string' ? data : error.message)
+    ElMessage.error({ message: message || '请求失败', duration: 5000 })
     return Promise.reject(error)
   }
 )

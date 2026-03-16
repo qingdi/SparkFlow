@@ -6,7 +6,6 @@
         <template #content>
           <div class="header-content">
             <span class="product-name">{{ product.name }}</span>
-            <el-tag v-if="product.is_active" type="success" class="active-tag">激活</el-tag>
             <el-tag :type="getStatusType(product.status)">
               {{ getStatusLabel(product.status) }}
             </el-tag>
@@ -14,12 +13,9 @@
         </template>
         <template #extra>
           <div class="header-actions">
-            <el-button
-              v-if="!product.is_active"
-              type="success"
-              @click="handleActivate"
-            >
-              激活产品
+            <el-button type="primary" @click="openCopywritingDialog">
+              <el-icon><EditPen /></el-icon>
+              生成营销文案
             </el-button>
             <el-button type="primary" @click="handleEdit">编辑</el-button>
             <el-button type="danger" @click="handleDelete">删除</el-button>
@@ -64,6 +60,10 @@
               {{ tag }}
             </el-tag>
             <span v-if="!product.tags || product.tags.length === 0">-</span>
+          </el-descriptions-item>
+
+          <el-descriptions-item label="最新版本">
+            {{ product.current_version || '-' }}
           </el-descriptions-item>
 
           <el-descriptions-item label="价格" :span="2">
@@ -182,6 +182,40 @@
         </el-descriptions>
       </el-card>
 
+      <!-- 生成营销文案弹窗（按产品当前版本号与功能生成） -->
+      <el-dialog
+        v-model="copywritingDialogVisible"
+        title="生成营销文案"
+        width="560px"
+        destroy-on-close
+      >
+        <p v-if="product?.current_version" class="copywriting-version-tip">当前版本：{{ product.current_version }}</p>
+        <p v-else class="copywriting-version-tip text-secondary">未设置版本号时，可在编辑页抓取或填写。</p>
+        <div v-if="copywritingResult.length > 0" class="copywriting-result">
+          <el-divider content-position="left">生成结果</el-divider>
+          <div
+            v-for="(item, idx) in copywritingResult"
+            :key="idx"
+            class="copywriting-item"
+          >
+            <div class="copywriting-item-title">{{ item.title || '未命名' }}</div>
+            <div class="copywriting-item-body">{{ item.body || '' }}</div>
+          </div>
+        </div>
+        <template #footer>
+          <span class="dialog-footer">
+            <el-button @click="copywritingDialogVisible = false">关闭</el-button>
+            <el-button
+              type="primary"
+              :loading="copywritingGenerating"
+              @click="doGenerateCopywriting"
+            >
+              {{ copywritingGenerating ? '生成中...' : '生成' }}
+            </el-button>
+          </span>
+        </template>
+      </el-dialog>
+
       <!-- Statistics Card -->
       <el-card class="info-card" shadow="never">
         <template #header>
@@ -222,9 +256,9 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Document, Promotion } from '@element-plus/icons-vue'
+import { Document, EditPen, Promotion } from '@element-plus/icons-vue'
 import { useProductsStore } from '@/stores/products'
-import { storeToRefs } from 'pinia'
+import { generateCopywriting, type CopywritingItem } from '@/api/copywriting'
 import type { Product } from '@/types/product'
 
 const router = useRouter()
@@ -235,6 +269,31 @@ const loading = ref(false)
 const product = ref<Product | null>(null)
 
 const productId = route.params.id as string
+
+// 生成营销文案（按产品当前版本与功能生成，无需选择版本）
+const copywritingDialogVisible = ref(false)
+const copywritingGenerating = ref(false)
+const copywritingResult = ref<CopywritingItem[]>([])
+
+const openCopywritingDialog = () => {
+  copywritingResult.value = []
+  copywritingDialogVisible.value = true
+}
+
+const doGenerateCopywriting = async () => {
+  copywritingGenerating.value = true
+  copywritingResult.value = []
+  try {
+    const res = await generateCopywriting({ product_id: productId })
+    const data = (res as any).data ?? res
+    copywritingResult.value = data?.copywriting ?? []
+    if (copywritingResult.value.length === 0) {
+      ElMessage.info('未生成到文案，可检查提示词与案例库配置')
+    }
+  } finally {
+    copywritingGenerating.value = false
+  }
+}
 
 // Load product
 const loadProduct = async () => {
@@ -257,29 +316,6 @@ const handleBack = () => {
 // Handle edit
 const handleEdit = () => {
   router.push({ name: 'ProductEdit', params: { id: productId } })
-}
-
-// Handle activate
-const handleActivate = async () => {
-  if (!product.value) return
-
-  try {
-    await ElMessageBox.confirm(
-      `确定要激活产品"${product.value.name}"吗？`,
-      '激活产品',
-      {
-        type: 'warning',
-      }
-    )
-
-    await productsStore.activateProduct(productId)
-    product.value = productsStore.activeProduct
-    ElMessage.success('产品激活成功')
-  } catch (error: any) {
-    if (error !== 'cancel') {
-      ElMessage.error(error.message || '产品激活失败')
-    }
-  }
 }
 
 // Handle delete
@@ -383,10 +419,6 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.active-tag {
-  flex-shrink: 0;
-}
-
 .header-actions {
   display: flex;
   gap: 8px;
@@ -407,5 +439,34 @@ onMounted(() => {
 
 .selling-points li {
   margin-bottom: 4px;
+}
+
+.copywriting-version-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.copywriting-version-tip.text-secondary {
+  color: var(--el-text-color-secondary);
+}
+.copywriting-result {
+  margin-top: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.copywriting-item {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--el-fill-color-light);
+  border-radius: 8px;
+}
+.copywriting-item-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.copywriting-item-body {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>

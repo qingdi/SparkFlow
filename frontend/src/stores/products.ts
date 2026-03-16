@@ -10,16 +10,12 @@ import { productApi } from '@/api'
 export const useProductsStore = defineStore('products', () => {
   // State
   const products = ref<Product[]>([])
-  const activeProduct = ref<Product | null>(null)
+  const totalProducts = ref(0)
   const stats = ref<ProductStats | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
 
   // Computed
-  const activeProductsCount = computed(() =>
-    products.value.filter(p => p.status === 'active').length
-  )
-
   const productById = computed(() => {
     return (id: string) => products.value.find(p => p.id === id)
   })
@@ -29,28 +25,18 @@ export const useProductsStore = defineStore('products', () => {
   })
 
   // Actions
-  async function fetchProducts(filters?: ProductFilters) {
+  async function fetchProducts(
+    filters?: ProductFilters,
+    params?: { limit?: number; offset?: number }
+  ) {
     loading.value = true
     error.value = null
     try {
-      const response = await productApi.list(filters)
-      products.value = response.data
+      const response = await productApi.list(filters, params)
+      products.value = response.data.items
+      totalProducts.value = response.data.total
     } catch (err: any) {
       error.value = err.message || 'Failed to fetch products'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function fetchActiveProduct() {
-    loading.value = true
-    error.value = null
-    try {
-      const response = await productApi.getActive()
-      activeProduct.value = response.data
-    } catch (err: any) {
-      error.value = err.message || 'Failed to fetch active product'
       throw err
     } finally {
       loading.value = false
@@ -109,11 +95,6 @@ export const useProductsStore = defineStore('products', () => {
         products.value[index] = product
       }
 
-      // Update active product if needed
-      if (activeProduct.value?.id === id) {
-        activeProduct.value = product
-      }
-
       return product
     } catch (err: any) {
       error.value = err.message || 'Failed to update product'
@@ -131,11 +112,6 @@ export const useProductsStore = defineStore('products', () => {
 
       // Remove from list
       products.value = products.value.filter(p => p.id !== id)
-
-      // Clear active product if needed
-      if (activeProduct.value?.id === id) {
-        activeProduct.value = null
-      }
     } catch (err: any) {
       error.value = err.message || 'Failed to delete product'
       throw err
@@ -144,74 +120,40 @@ export const useProductsStore = defineStore('products', () => {
     }
   }
 
-  async function activateProduct(id: string) {
-    loading.value = true
-    error.value = null
-    try {
-      const response = await productApi.activate(id)
-      const product = response.data
-
-      // Update active product
-      activeProduct.value = product
-
-      // Update product in list
-      const index = products.value.findIndex(p => p.id === id)
-      if (index >= 0) {
-        products.value[index] = product
-      }
-
-      // Deactivate previous active product
-      products.value.forEach(p => {
-        if (p.id !== id && p.is_active) {
-          p.is_active = false
-          p.status = 'inactive' as any
-        }
-      })
-
-      return product
-    } catch (err: any) {
-      error.value = err.message || 'Failed to activate product'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
   async function fetchStats() {
-    loading.value = true
     error.value = null
     try {
       const response = await productApi.getStats()
-      stats.value = response.data
+      const d = response.data
+      stats.value = {
+        total: d.total_products,
+        active: d.active_products,
+        by_type: {},
+      }
     } catch (err: any) {
+      // 统计失败不阻塞列表，仅静默
       error.value = err.message || 'Failed to fetch stats'
-      throw err
-    } finally {
-      loading.value = false
     }
   }
 
   return {
     // State
     products,
-    activeProduct,
+    totalProducts,
     stats,
     loading,
     error,
 
     // Computed
-    activeProductsCount,
     productById,
     productsByType,
 
     // Actions
     fetchProducts,
-    fetchActiveProduct,
     fetchProduct,
     createProduct,
     updateProduct,
     deleteProduct,
-    activateProduct,
     fetchStats,
   }
 })

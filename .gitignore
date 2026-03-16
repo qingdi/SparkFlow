@@ -29,6 +29,7 @@ env/
 # Environment Variables
 .env
 .env.local
+backend/.env
 
 # IDE
 .vscode/
@@ -58,9 +59,6 @@ data/
 # Logs
 logs/
 *.log
-
-# Streamlit
-.streamlit/
 
 # OS
 .DS_Store

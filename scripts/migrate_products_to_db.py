@@ -14,9 +14,9 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
-from app.core.config import settings
-from app.db import ProductDB
-from app.core.logging import get_logger
+from backend.core.config import settings
+from backend.db import ProductDB
+from backend.core.logging import get_logger
 
 logger = get_logger(__name__)
 

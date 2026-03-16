@@ -3,6 +3,7 @@
     <!-- Sidebar -->
     <el-aside width="240px" class="sidebar">
       <div class="logo">
+        <img src="/logo.png" alt="SparkFlow" class="logo-img" />
         <h2>SparkFlow</h2>
         <p class="tagline">AI营销自动化</p>
       </div>
@@ -16,49 +17,19 @@
           <el-icon><Box /></el-icon>
           <span>产品管理</span>
         </el-menu-item>
-
-        <el-menu-item index="/intelligence">
-          <el-icon><Monitor /></el-icon>
-          <span>情报监控</span>
-        </el-menu-item>
-
-        <el-menu-item index="/topics">
-          <el-icon><Compass /></el-icon>
-          <span>话题发现</span>
-        </el-menu-item>
-
-        <el-menu-item index="/contents/generate">
-          <el-icon><MagicStick /></el-icon>
-          <span>内容生成</span>
-        </el-menu-item>
-
-        <el-menu-item index="/contents">
+        <el-menu-item index="/marketing-cases">
           <el-icon><Document /></el-icon>
-          <span>内容管理</span>
+          <span>营销案例库</span>
         </el-menu-item>
-
-        <el-menu-item index="/publications">
-          <el-icon><Promotion /></el-icon>
-          <span>发布记录</span>
+        <el-menu-item index="/prompts">
+          <el-icon><EditPen /></el-icon>
+          <span>提示词库</span>
         </el-menu-item>
-
-        <el-menu-item index="/analytics">
-          <el-icon><DataAnalysis /></el-icon>
-          <span>数据分析</span>
+        <el-menu-item index="/admins">
+          <el-icon><UserFilled /></el-icon>
+          <span>管理员列表</span>
         </el-menu-item>
       </el-menu>
-
-      <!-- Active Product Display -->
-      <div v-if="activeProduct" class="active-product">
-        <div class="active-product-header">
-          <el-icon class="icon"><Star /></el-icon>
-          <span>当前产品</span>
-        </div>
-        <div class="active-product-info">
-          <div class="product-name">{{ activeProduct.name }}</div>
-          <el-tag size="small" type="success">激活</el-tag>
-        </div>
-      </div>
     </el-aside>
 
     <!-- Main Content -->
@@ -73,9 +44,11 @@
           </el-breadcrumb>
         </div>
         <div class="header-right">
+          <span class="user-name">{{ authStore.user?.username }}</span>
           <el-button text @click="handleRefresh">
             <el-icon><Refresh /></el-icon>
           </el-button>
+          <el-button text @click="handleLogout">退出</el-button>
         </div>
       </el-header>
 
@@ -91,41 +64,26 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { useProductsStore } from '@/stores/products'
-import {
-  Box,
-  Compass,
-  MagicStick,
-  Document,
-  Promotion,
-  DataAnalysis,
-  Star,
-  Refresh,
-  Monitor,
-} from '@element-plus/icons-vue'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Box, Document, EditPen, Refresh, UserFilled } from '@element-plus/icons-vue'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
-const productsStore = useProductsStore()
+const router = useRouter()
+const authStore = useAuthStore()
 
 const activeMenu = computed(() => route.path)
 const currentRouteMeta = computed(() => route.meta)
-const activeProduct = computed(() => productsStore.activeProduct)
 
 const handleRefresh = () => {
-  // Refresh current route
   window.location.reload()
 }
 
-onMounted(async () => {
-  // Load active product on mount
-  try {
-    await productsStore.fetchActiveProduct()
-  } catch (error) {
-    console.error('Failed to load active product:', error)
-  }
-})
+const handleLogout = () => {
+  authStore.logout()
+  router.push('/login')
+}
 </script>
 
 <style scoped>
@@ -144,6 +102,14 @@ onMounted(async () => {
   padding: 24px 20px;
   text-align: center;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.logo-img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  object-fit: contain;
 }
 
 .logo h2 {
@@ -177,37 +143,6 @@ onMounted(async () => {
   background: #1890ff;
 }
 
-.active-product {
-  padding: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.active-product-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.active-product-header .icon {
-  color: #fadb14;
-}
-
-.active-product-info {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.product-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: #fff;
-}
-
 .header {
   background: #fff;
   border-bottom: 1px solid #f0f0f0;
@@ -217,9 +152,22 @@ onMounted(async () => {
   padding: 0 24px;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-name {
+  font-size: 14px;
+  color: #666;
+  margin-right: 4px;
+}
+
 .main-content {
   background: #f0f2f5;
   overflow-y: auto;
+  padding: 24px;
 }
 
 /* Transition */

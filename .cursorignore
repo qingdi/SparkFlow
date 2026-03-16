@@ -1,6 +1,8 @@
-# ============ 依赖与虚拟环境 ============
+# ============ 依赖与虚拟环境（显著减少 token/索引）============
 node_modules/
+frontend/node_modules/
 venv/
+backend/venv/
 .venv/
 ENV/
 env/
@@ -18,10 +20,19 @@ build/
 dist/
 *.egg
 
-# ============ 前端构建产物 ============
+# ============ 前端构建产物与大型低价值文件 ============
 frontend/dist/
 frontend/dist-ssr/
 *.local
+*.map
+*.min.js
+*.min.css
+
+# ============ Cursor 第三方技能（不参与本仓库上下文）============
+.cursor/skills-anthropics/
+
+# ============ 文档归档（减少索引噪音）============
+docs/归档/
 
 # ============ 环境与密钥（不索引敏感信息）============
 .env
@@ -61,8 +72,8 @@ Thumbs.db
 *.swo
 *~
 
-# ============ Streamlit ============
-.streamlit/
+# ============ 缓存目录 ============
+.cache/
 
 # ============ Jupyter ============
 .ipynb_checkpoints/

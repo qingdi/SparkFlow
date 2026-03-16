@@ -5,6 +5,13 @@ alwaysApply: true
 
 # SparkFlow 项目规范
 
+## 产品目的
+- **核心目的**：**决策**，以及**产生基于决策的结果**。系统与 AI 的作用是支撑「做什么、何时做、怎么做」的决策，并据此产出可执行、可衡量的结果（如选题、文案、发布计划、优化动作等）；功能设计应围绕「更好决策 → 更好结果」闭环。
+
+## 核心能力：AI 优先
+- **产品定位**：核心能力基于 AI，所有关键链路（热点发现、选题、内容生成、优化）均以 AI 驱动，服务于上述决策与结果。
+- **技术选型**：优先采用最新、成熟的 AI 技术方案（多智能体编排、RAG、Agent 工作流、GEO 等）；新功能设计时参考行业最佳实践并尽量对齐前沿方案。
+
 ## 规范与沟通
 - 做任何事先找既有规范；没有规范时必须和用户沟通后再做。
 - 对接/创建接口时先读 cursor rules，保证规范统一。
@@ -16,9 +23,9 @@ alwaysApply: true
 - 每次只改被提及的部分，不扩散到其他功能。
 
 ## 项目结构速览
-- **后端**: `main.py` 入口，API 在 `app/api/v1/`，业务在 `app/services/`，数据层 `app/db/`，配置 `app/core/config.py`。
+- **后端**: 应用在 `backend/`（`backend/main.py` 入口、`backend/venv` 虚拟环境、`backend/api/v1/`、`backend/services/`、`backend/db/`、`backend/core/config.py`）。启动：在项目根目录执行 `python -m backend.main`。
 - **前端**: Vue3 + TS + Vite，路由在 `frontend/src/router/`，接口封装在 `frontend/src/api/`，页面在 `frontend/src/views/`。
-- **API 前缀**: `/api/v1`；子路由含 products、scraping、intelligence、feedback、evolution。
+- **API 前缀**: `/api/v1`；子路由含 products、scraping、admins、marketing-cases、prompts、copywriting。
 
 ## 其他
 - 不做测试，由用户自测。工程量过大时可在保证效果前提下拆解、分步完成。

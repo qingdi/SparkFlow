@@ -6,11 +6,11 @@ SparkFlow 是一个通用的 AI 营销自动化平台，帮助个人开发者、
 
 ## ✨ 核心功能
 
-- 🔥 **智能监控** - 自动发现与你产品相关的热点话题
-- 🤖 **内容生成** - AI 自动生成高质量的营销内容
-- 🚀 **多平台发布** - 一键发布到 Twitter、Reddit、博客等多个平台
-- 📊 **数据分析** - 追踪效果，持续优化策略
-- ⚙️ **产品配置** - 灵活配置你的产品信息和卖点
+- 📦 **产品管理** - 配置产品信息与卖点；P0 支持产品版本与功能管理
+- 📋 **营销案例库 / 提示词库** - P0 规划：营销案例与 Agent 用提示词库管理
+- 🤖 **Marketing 文案生成** - P0 规划：基于产品+案例+提示词生成营销文案
+- 🔧 **爬虫与抓取** - 产品信息抓取等
+- _（情报/话题/反馈/演化等已下线，当前以 P0 为主）_
 
 ## 🛠️ 技术栈
 
@@ -29,26 +29,6 @@ SparkFlow 是一个通用的 AI 营销自动化平台，帮助个人开发者、
 
 ## 📦 快速开始
 
-### 方式 1: Docker (推荐)
-
-```bash
-# 启动所有服务
-docker-compose up -d
-
-# 查看日志
-docker-compose logs -f
-
-# 停止服务
-docker-compose down
-```
-
-访问：
-- 前端: http://localhost
-- 后端 API: http://localhost:8000
-- API 文档: http://localhost:8000/docs
-
-### 方式 2: 本地开发
-
 #### 1. 克隆项目
 
 ```bash
@@ -56,27 +36,33 @@ git clone <your-repo-url>
 cd SparkFlow
 ```
 
-#### 2. 后端设置
+#### 2. 数据库
+
+执行 `scripts/setup_postgres.sql` 初始化 PostgreSQL（库与权限由项目定义），在 `backend/.env` 中配置 `DATABASE_URL`、`REDIS_URL`，再执行 `python scripts/run_migrations.py` 应用表结构迁移（含 products 扩展、P0 表及 **admins** 表）。**录入超级管理员**（仅需执行一次）：`ADMIN_USERNAME=admin ADMIN_PASSWORD=你的密码 python -m scripts.insert_super_admin`（不设则默认 username=admin, password=admin123）。历史说明见 `docs/归档/database-setup-guide.md`。
+
+**说明**：系统仅支持登录使用，不支持注册；所有接口（除 `/api/v1/auth/login`）均需携带有效 JWT。
+
+#### 3. 后端设置
 
 ```bash
-# 创建虚拟环境
-python3 -m venv venv
-source venv/bin/activate  # Linux/Mac
+# 创建虚拟环境（在 backend 下）
+python3 -m venv backend/venv
+source backend/venv/bin/activate  # Linux/Mac
 
 # 安装依赖
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 
-# 配置环境变量
-cp .env.example .env
-# 编辑 .env 文件，添加必要的 API keys
+# 配置环境变量（backend 下）
+cp backend/.env.example backend/.env
+# 编辑 backend/.env 文件，添加必要的 API keys
 
-# 启动后端服务
-python main.py
+# 启动后端服务（在项目根目录执行）
+python -m backend.main
 ```
 
 后端将在 http://localhost:8000 启动
 
-#### 3. 前端设置
+#### 4. 前端设置
 
 ```bash
 # 进入前端目录
@@ -143,7 +129,12 @@ npm run dev
 
 ```
 SparkFlow/
-├── app/                         # 后端应用
+├── backend/                     # 后端应用
+│   ├── main.py                  # 应用入口
+│   ├── requirements.txt        # Python 依赖
+│   ├── pyproject.toml          # 项目与工具配置（ruff/black/mypy）
+│   ├── .env.example             # 环境变量示例
+│   ├── venv/                    # Python 虚拟环境
 │   ├── api/                     # API 路由
 │   │   └── v1/
 │   │       ├── router.py        # 路由聚合
@@ -164,7 +155,7 @@ SparkFlow/
 │   ├── services/                # 业务服务
 │   │   ├── product_service.py   # 产品服务
 │   │   └── product_scraper.py   # 产品抓取
-│   └── web/                     # Streamlit Web UI (旧版)
+│   └── tests/                   # 后端测试
 │
 ├── frontend/                    # Vue3 前端应用
 │   ├── src/
@@ -197,11 +188,6 @@ SparkFlow/
 ├── data/                        # 数据存储
 ├── docs/                        # 项目文档
 ├── scripts/                     # 工具脚本
-├── main.py                      # FastAPI 入口
-├── docker-compose.yml           # Docker Compose 配置
-├── Dockerfile                   # Docker 镜像配置
-├── requirements.txt             # Python 依赖
-├── .env.example                 # 环境变量示例
 └── README.md                    # 项目说明
 ```
 
@@ -236,7 +222,6 @@ SparkFlow/
 - [x] 产品管理功能（完整 CRUD）
 - [x] 产品信息抓取功能
 - [x] RESTful API 设计
-- [x] Docker 部署配置
 
 ### 🚧 开发中
 - [ ] 话题发现功能
@@ -254,8 +239,8 @@ SparkFlow/
 ## 🧪 测试
 
 ```bash
-# 测试后端 API
-python -m pytest tests/
+# 测试后端 API（在项目根目录执行）
+python -m pytest backend/tests/
 
 # 测试前端
 cd frontend
@@ -265,7 +250,7 @@ npm run test
 ## 📝 常见问题
 
 ### Q: 如何切换到不同的 LLM 提供商？
-A: 编辑 `.env` 文件，设置 `API_TYPE` 为 `openai` 或 `anthropic`，并配置相应的 API keys。
+A: 编辑 `backend/.env` 文件，设置 `API_TYPE` 为 `openai` 或 `anthropic`，并配置相应的 API keys。
 
 ### Q: 前端无法连接后端？
 A: 确保：
@@ -274,11 +259,10 @@ A: 确保：
 3. 检查后端 CORS 配置是否允许前端域名
 
 ### Q: 如何部署到生产环境？
-A: 使用 Docker Compose：
-```bash
-docker-compose -f docker-compose.yml up -d
-```
-或单独部署前后端服务，配置 nginx 反向代理。
+A: 单独部署前后端服务，确保 PostgreSQL、Redis 可用并正确配置环境变量；如需反向代理可自选 nginx 等。
+
+### Q: 部署时 `data/` 目录会在哪里生成？
+A: 默认在**进程启动时的当前工作目录（cwd）**下的 `data/`。例如在 `/opt/sparkflow` 下启动则生成 `/opt/sparkflow/data/`（内含 chromadb、intelligence、files 等）。若希望固定到某盘或挂载卷，在 `backend/.env` 中设置 `DATA_DIR=/var/lib/sparkflow` 等绝对路径即可。详见 `docs/database-setup-guide.md`。
 
 ## 🤝 贡献
 
